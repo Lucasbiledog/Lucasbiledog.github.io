@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 131.6 131.6" width="1024" height="1024"><defs><radialGradient id="faviconfonteglow" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#FFE2A8"/><stop offset="0.35" stop-color="#FFB224"/>
+<stop offset="0.75" stop-color="#FF5A1F"/><stop offset="1" stop-color="#E0301E"/></radialGradient>
+<linearGradient id="faviconfontelin" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+<stop offset="0" stop-color="#FFB224"/><stop offset="0.5" stop-color="#FF5A1F"/><stop offset="1" stop-color="#E0301E"/></linearGradient></defs><rect width="131.6" height="131.6" rx="28.9" fill="#141110"/><g transform="translate(14.79,15.79)"><g fill="#FAF5EE"><rect x="14" y="4" width="16" height="92" rx="8"/><path fill-rule="evenodd" d="M58 30 A33 33 0 1 1 57.99 30 Z M58 48 A15 15 0 1 0 58.01 48 Z"/></g><circle cx="58" cy="63" r="10" fill="url(#faviconfonteglow)"/></g></svg>
