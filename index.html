@@ -10,10 +10,13 @@
 <meta property="og:description" content="Descarregue cartões de câmera com cada arquivo conferido. Só formate quando estiver verde.">
 <meta property="og:image" content="https://brasastudios.com.br/img/og.jpg">
 <meta property="og:url" content="https://brasastudios.com.br/">
+<link rel="alternate" hreflang="pt-BR" href="https://brasastudios.com.br/">
+<link rel="alternate" hreflang="en" href="https://brasastudios.com.br/en/">
+<link rel="alternate" hreflang="x-default" href="https://brasastudios.com.br/">
 <meta name="theme-color" content="#0a0706">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/sora-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/tela-descarregar.webp" as="image">
+<link rel="preload" href="img/tela-descarregar.webp" as="image" imagesrcset="img/tela-descarregar-1400.webp 1400w, img/tela-descarregar.webp 2200w" imagesizes="(max-width: 700px) 94vw, min(1240px, 92vw)">
 <!-- Página de venda do Brasa Studios (pedido do usuário, 2026-12-09: "site imersivo igual da Apple" levando à Hotmart).
      Gerada por tools/site/gerar.js a partir deste template. Sem bibliotecas: HTML, CSS e JS puros. -->
 <style>
@@ -60,7 +63,14 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.035em; margin: 0; }
 .nav nav a { font-size: 14px; color: var(--txt2); text-decoration: none; transition: color .2s; }
 .nav nav a:hover { color: var(--txt); }
 .nav .btn { padding: 10px 18px; font-size: 14px; box-shadow: none; }
+.nav .direita { display: flex; align-items: center; gap: 12px; }
+.idioma { display: flex; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--linha); }
+.idioma a { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--txt3); text-decoration: none; transition: color .2s, background .2s; }
+.idioma a:hover { color: var(--txt); }
+.idioma a[aria-current] { background: rgba(255, 240, 230, .12); color: var(--txt); }
 @media (max-width: 820px) { .nav nav { display: none; } }
+/* celular estreito: logo + PT|EN + botão não cabem juntos; o botão sai do menu (o topo da página tem "Ver planos") */
+@media (max-width: 480px) { .nav .direita .btn { display: none; } }
 
 /* ---------- hero ---------- */
 .hero { position: relative; height: 230vh; }
@@ -355,7 +365,10 @@ footer a:hover { color: var(--txt); }
       <a href="#planos">Planos</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="btn" href="#planos">Assinar</a>
+    <div class="direita">
+      <div class="idioma" role="group" aria-label="Idioma / Language"><a href="/" lang="pt-BR" hreflang="pt-BR" aria-current="true">PT</a><a href="/en/" lang="en" hreflang="en">EN</a></div>
+      <a class="btn" href="#planos">Assinar</a>
+    </div>
   </div>
 </header>
 
