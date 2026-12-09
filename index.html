@@ -78,6 +78,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.035em; margin: 0; }
 @keyframes sobe { to { opacity: 1; transform: none; } }
 .hero.texto-saiu .hero-texto { pointer-events: none; }
 .hero-app { pointer-events: none; position: absolute; z-index: 3; left: 50%; bottom: 0; width: min(1240px, 92vw, 135vh); perspective: 1800px; transform: translate(-50%, calc(62% - min(var(--p, 0) * 1.25, 1) * 68%)); }
+/* camadas próprias: a rolagem só move/escala, sem redesenhar o SVG, a sombra e a imagem a cada quadro */
+.hero-fundo, .hero-texto, .hero-app, .hero-app .moldura, #brasas { will-change: transform, opacity; }
 .hero-app .moldura { transform: rotateX(calc((1 - min(var(--p, 0) * 1.25, 1)) * 32deg)) scale(calc(.78 + min(var(--p, 0) * 1.25, 1) * .22)); transform-origin: 50% 100%; }
 @media (max-width: 700px) {
   .nav .logo svg { height: 48px; }
@@ -86,6 +88,11 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.035em; margin: 0; }
   .hero-app { width: 94vw; transform: translate(-50%, calc(18% - min(var(--p, 0) * 1.25, 1) * 70%)); }
   .hero-texto { transform: translateY(calc(var(--p, 0) * -160px)) scale(calc(1 - var(--p, 0) * .1)); }
   .dica-rolar { display: none; }
+  /* celular: nada de desfoque em tempo real nem fundo mudando de escala durante a rolagem */
+  .nav { background: rgba(10, 7, 6, .92); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .btn.vidro { backdrop-filter: none; background: rgba(255, 240, 230, .1); }
+  .hero-fundo { transform: none; }
+  .moldura { box-shadow: 0 0 0 1px rgba(255, 220, 200, .1), 0 30px 60px -20px rgba(0, 0, 0, .9); }
 }
 .moldura { position: relative; border-radius: 22px; padding: 10px; background: linear-gradient(180deg, rgba(255, 230, 210, .14), rgba(255, 230, 210, .03)); box-shadow: 0 0 0 1px rgba(255, 220, 200, .1), 0 50px 120px -30px rgba(0, 0, 0, .9), 0 0 140px -20px rgba(255, 90, 31, .35); }
 .moldura img { border-radius: 14px; width: 100%; }
@@ -738,21 +745,40 @@ footer a:hover { color: var(--txt); }
   const palavras = $$('.w', manifesto);
 
   // ---------- a cada quadro de rolagem: hero preso (--p) e manifesto ----------
-  function quadro() {
-    nav.classList.toggle('rolou', scrollY > 10);
-    const r = hero.getBoundingClientRect();
-    const progHero = limitar(-r.top / (r.height - innerHeight), 0, 1);
-    hero.style.setProperty('--p', progHero.toFixed(4));
-    // a imagem do app (decorativa) não pega clique; os botões param de responder quando o texto já sumiu
-    hero.classList.toggle('texto-saiu', progHero > .45);
-    const m = manifesto.getBoundingClientRect();
-    const p = limitar((innerHeight * .85 - m.top) / (m.height + innerHeight * .35), 0, 1);
-    const n = Math.round(p * palavras.length);
-    palavras.forEach((w, i) => w.classList.toggle('on', i < n));
+  // posições medidas só quando o layout muda (resize, imagens e fontes carregando); a rolagem só lê scrollY,
+  // sem getBoundingClientRect a cada quadro (que forçava o navegador a refazer o layout, travando no celular)
+  const geo = {};
+  const topoDe = (el) => el.getBoundingClientRect().top + scrollY;
+  function medirGeo() {
+    geo.vh = innerHeight;
+    geo.heroTop = topoDe(hero); geo.heroH = hero.offsetHeight;
+    geo.mTop = topoDe(manifesto); geo.mH = manifesto.offsetHeight;
   }
+  let ultP = -1, ultN = -1, ultRolou = null;
+  function quadro(y = scrollY) {
+    const rolou = y > 10;
+    if (rolou !== ultRolou) { ultRolou = rolou; nav.classList.toggle('rolou', rolou); }
+    const progHero = limitar((y - geo.heroTop) / (geo.heroH - geo.vh), 0, 1);
+    if (Math.abs(progHero - ultP) > .0005) {
+      ultP = progHero;
+      hero.style.setProperty('--p', progHero.toFixed(4));
+      // a imagem do app (decorativa) não pega clique; os botões param de responder quando o texto já sumiu
+      hero.classList.toggle('texto-saiu', progHero > .45);
+    }
+    const mTopVisto = geo.mTop - y;
+    const p = limitar((geo.vh * .85 - mTopVisto) / (geo.mH + geo.vh * .35), 0, 1);
+    const n = Math.round(p * palavras.length);
+    if (n !== ultN) { ultN = n; palavras.forEach((w, i) => w.classList.toggle('on', i < n)); }
+  }
+  let cartoesProntos = false; // a seção dos cartões é montada mais abaixo neste script
   let pedido = 0;
-  addEventListener('scroll', () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; quadro(); }); }, { passive: true });
-  addEventListener('resize', quadro);
+  // um só quadro por rolagem: lê scrollY uma vez, antes de qualquer escrita, e repassa a todos
+  addEventListener('scroll', () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; const y = scrollY; quadro(y); if (cartoesProntos) cartoesQuadro(y); }); }, { passive: true });
+  const relayout = () => { medirGeo(); quadro(); if (cartoesProntos) { medirCartoes(); cartoesQuadro(); } };
+  addEventListener('resize', relayout);
+  addEventListener('load', relayout);
+  new ResizeObserver(relayout).observe(document.body);
+  medirGeo();
   quadro();
 
   // ---------- aparecer ao entrar na tela ----------
@@ -785,9 +811,9 @@ footer a:hover { color: var(--txt); }
     'O primeiro cartão da Ana voltou? O Brasa reconhece pelo número de série e continua no CARTAO 01, sem duplicar.',
   ];
   let etapaCartao = -1;
-  function cartoesQuadro() {
-    const r = secCartoes.getBoundingClientRect();
-    const p = limitar(-r.top / (r.height - innerHeight), 0, 1);
+  function medirCartoes() { geo.cTop = topoDe(secCartoes); geo.cH = secCartoes.offsetHeight; }
+  function cartoesQuadro(y = scrollY) {
+    const p = limitar((y - geo.cTop) / (geo.cH - geo.vh), 0, 1);
     const e = Math.min(4, Math.floor(p * 5.2));
     if (e === etapaCartao) return;
     etapaCartao = e;
@@ -806,8 +832,8 @@ footer a:hover { color: var(--txt); }
     legenda.classList.add('troca');
     setTimeout(() => { legenda.textContent = LEGENDAS[e]; legenda.classList.remove('troca'); }, 180);
   }
-  addEventListener('scroll', () => requestAnimationFrame(cartoesQuadro), { passive: true });
-  addEventListener('resize', cartoesQuadro);
+  medirCartoes();
+  cartoesProntos = true;
   cartoesQuadro();
 
   // ---------- números contando ----------
@@ -843,12 +869,27 @@ footer a:hover { color: var(--txt); }
   function nova(espalhar) {
     return { x: Math.random() * w, y: espalhar ? Math.random() * h : h + 10, r: Math.random() * 1.8 + .5, v: Math.random() * .55 + .2, f: Math.random() * Math.PI * 2, a: Math.random() * .6 + .3, q: Math.random() };
   }
+  // cada cor de brasa é desenhada uma vez num sprite; o quadro só carimba (drawImage), sem criar gradientes
+  const SPRITE = 64;
+  const sprites = ['255,226,168', '255,178,36', '255,90,31'].map((cor) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = SPRITE;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(SPRITE / 2, SPRITE / 2, 0, SPRITE / 2, SPRITE / 2, SPRITE / 2);
+    g.addColorStop(0, `rgba(${cor},1)`);
+    g.addColorStop(1, `rgba(${cor},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, SPRITE, SPRITE);
+    return c;
+  });
+  const celular = matchMedia('(max-width: 700px)').matches;
   function medir() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const largAntes = w;
+    const dpr = Math.min(devicePixelRatio || 1, celular ? 1.5 : 2);
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = w * dpr; cv.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    brasas = Array.from({ length: Math.round(limitar(w / 14, 40, 110)) }, () => nova(true));
+    // a barra de endereço do celular aparecendo/sumindo muda só a altura: mantém as brasas onde estão
+    if (w !== largAntes || !brasas.length) brasas = Array.from({ length: Math.round(limitar(w / 14, celular ? 22 : 40, 110)) }, () => nova(true));
   }
   function desenhar() {
     if (!visivel) return;
@@ -858,13 +899,11 @@ footer a:hover { color: var(--txt); }
       b.y -= b.v; b.f += .015; b.x += Math.sin(b.f) * .35;
       if (b.y < -10) Object.assign(b, nova(false));
       const vida = limitar(b.y / h, 0, 1);
-      const cor = b.q > .7 ? '255,226,168' : b.q > .3 ? '255,178,36' : '255,90,31';
-      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 6);
-      g.addColorStop(0, `rgba(${cor},${b.a * vida})`);
-      g.addColorStop(1, `rgba(${cor},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = b.a * vida;
+      const t = b.r * 12;
+      ctx.drawImage(sprites[b.q > .7 ? 0 : b.q > .3 ? 1 : 2], b.x - t / 2, b.y - t / 2, t, t);
     }
+    ctx.globalAlpha = 1;
     requestAnimationFrame(desenhar);
   }
   if (!reduzido) {
