@@ -85,7 +85,12 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.035em; margin: 0; }
   .nav .logo svg { height: 48px; }
   .hero { height: 190vh; }
   .hero-palco { padding-top: 96px; }
-  .hero-app { width: 94vw; transform: translate(-50%, calc(18% - min(var(--p, 0) * 1.25, 1) * 70%)); }
+  /* celular: a tela do app não segue o dedo quadro a quadro (o JS fica atrás da rolagem e dá trancos);
+     ao começar a rolar ela sobe numa transição de tempo fixo, que roda inteira na GPU */
+  .hero-app { width: 94vw; transform: translate(-50%, 18%); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+  .hero-app .moldura { transform: rotateX(32deg) scale(.78); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+  .hero.app-subiu .hero-app { transform: translate(-50%, -52%); }
+  .hero.app-subiu .hero-app .moldura { transform: none; }
   .hero-texto { transform: translateY(calc(var(--p, 0) * -160px)) scale(calc(1 - var(--p, 0) * .1)); }
   .dica-rolar { display: none; }
   /* celular: nada de desfoque em tempo real nem fundo mudando de escala durante a rolagem */
@@ -376,7 +381,7 @@ footer a:hover { color: var(--txt); }
       </div>
     </div>
     <div class="hero-app" aria-hidden="true">
-      <div class="moldura"><img src="img/tela-descarregar.webp" width="2200" height="1379" alt=""></div>
+      <div class="moldura"><img src="img/tela-descarregar.webp" srcset="img/tela-descarregar-1400.webp 1400w, img/tela-descarregar.webp 2200w" sizes="(max-width: 700px) 94vw, min(1240px, 92vw)" width="2200" height="1379" alt="" decoding="async" fetchpriority="high"></div>
     </div>
     <div class="dica-rolar" aria-hidden="true"><span></span>Role</div>
   </div>
@@ -764,6 +769,7 @@ footer a:hover { color: var(--txt); }
       hero.style.setProperty('--p', progHero.toFixed(4));
       // a imagem do app (decorativa) não pega clique; os botões param de responder quando o texto já sumiu
       hero.classList.toggle('texto-saiu', progHero > .45);
+      hero.classList.toggle('app-subiu', progHero > .03); // usado só no celular (CSS)
     }
     const mTopVisto = geo.mTop - y;
     const p = limitar((geo.vh * .85 - mTopVisto) / (geo.mH + geo.vh * .35), 0, 1);
