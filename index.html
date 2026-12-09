@@ -8,8 +8,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Brasa Studios · Copiou. Conferiu. Protegeu.">
 <meta property="og:description" content="Descarregue cartões de câmera com cada arquivo conferido. Só formate quando estiver verde.">
-<meta property="og:image" content="https://lucasbiledog.github.io/img/og.jpg">
-<meta property="og:url" content="https://lucasbiledog.github.io/">
+<meta property="og:image" content="https://brasastudios.com.br/img/og.jpg">
+<meta property="og:url" content="https://brasastudios.com.br/">
 <meta name="theme-color" content="#0a0706">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/sora-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -76,7 +76,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.035em; margin: 0; }
 .hero .lead { font-size: clamp(18px, 1.9vw, 23px); color: var(--txt2); max-width: 640px; margin: 28px auto 0; opacity: 0; animation: sobe 1s .6s cubic-bezier(.2, .8, .2, 1) forwards; }
 .hero .acoes { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 34px; opacity: 0; animation: sobe 1s .78s cubic-bezier(.2, .8, .2, 1) forwards; }
 @keyframes sobe { to { opacity: 1; transform: none; } }
-.hero-app { position: absolute; z-index: 3; left: 50%; bottom: 0; width: min(1240px, 92vw, 135vh); perspective: 1800px; transform: translate(-50%, calc(62% - min(var(--p, 0) * 1.25, 1) * 68%)); }
+.hero.texto-saiu .hero-texto { pointer-events: none; }
+.hero-app { pointer-events: none; position: absolute; z-index: 3; left: 50%; bottom: 0; width: min(1240px, 92vw, 135vh); perspective: 1800px; transform: translate(-50%, calc(62% - min(var(--p, 0) * 1.25, 1) * 68%)); }
 .hero-app .moldura { transform: rotateX(calc((1 - min(var(--p, 0) * 1.25, 1)) * 32deg)) scale(calc(.78 + min(var(--p, 0) * 1.25, 1) * .22)); transform-origin: 50% 100%; }
 @media (max-width: 700px) {
   .nav .logo svg { height: 48px; }
@@ -702,7 +703,7 @@ footer a:hover { color: var(--txt); }
 
 <footer>
   <div class="larg">
-    <span>Brasa Studios · Infratech Engenharia</span>
+    <span>Brasa Studios</span>
     <span><a href="mailto:brasastudio03@gmail.com">Contato</a><a href="privacidade.html">Política de Privacidade</a><a href="termos.html">Termos de Uso</a></span>
   </div>
 </footer>
@@ -740,7 +741,10 @@ footer a:hover { color: var(--txt); }
   function quadro() {
     nav.classList.toggle('rolou', scrollY > 10);
     const r = hero.getBoundingClientRect();
-    hero.style.setProperty('--p', limitar(-r.top / (r.height - innerHeight), 0, 1).toFixed(4));
+    const progHero = limitar(-r.top / (r.height - innerHeight), 0, 1);
+    hero.style.setProperty('--p', progHero.toFixed(4));
+    // a imagem do app (decorativa) não pega clique; os botões param de responder quando o texto já sumiu
+    hero.classList.toggle('texto-saiu', progHero > .45);
     const m = manifesto.getBoundingClientRect();
     const p = limitar((innerHeight * .85 - m.top) / (m.height + innerHeight * .35), 0, 1);
     const n = Math.round(p * palavras.length);
